@@ -1,0 +1,31 @@
+{
+  "schema_version": "obd2.sim_scenario.v1",
+  "scenario_id": "can_mode06_mixed_coverage",
+  "synthetic": true,
+  "description": "Two CAN ECUs return interleaved monitor records with known and opaque scaling, then an advertised monitor receives no data and another receives a negative reply.",
+  "adapter_profile": "elm327_like_tcp",
+  "defaults": {
+    "at_response": "OK\r\r>",
+    "obd_response": "NO DATA\r\r>"
+  },
+  "commands": [
+    { "request": "ATZ", "response_chunks": ["ELM327 v1.5\r\r>"], "echo": true },
+    { "request": "ATDPN", "response_chunks": ["A6\r\r>"] },
+    { "request": "0100", "response_chunks": ["7E8 06 41 00 00 10 00 00\r7EA 06 41 00 00 10 00 00\r\r>"] },
+    { "request": "010C", "response_chunks": ["7E8 04 41 0C 10 00\r7EA 04 41 0C 00 00\r\r>"] },
+    { "request": "0600", "response_chunks": ["7E8 06 46 00 C0 00 00 00\r7EA 06 46 00 A0 00 00 00\r\r>"] },
+    {
+      "request": "0601",
+      "response_chunks": [
+        "7E8 10 0A 46 01 10 8C FF E7\r",
+        "7EA 10 0A 46 01 20 FE 12 34\r",
+        "7E8 21 FF 9C 00 64 00 00 00\r",
+        "7EA 21 00 00 FF FF 00 00 00\r\r>"
+      ]
+    },
+    { "request": "0602", "response_chunks": ["NO DATA\r\r>"] },
+    { "request": "0603", "response_chunks": ["7EA 03 7F 06 12\r\r>"] }
+  ],
+  "expected_scan_summary": {},
+  "warnings": []
+}

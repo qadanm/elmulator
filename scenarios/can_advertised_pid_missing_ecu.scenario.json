@@ -1,0 +1,20 @@
+{
+  "schema_version": "obd2.sim_scenario.v1",
+  "scenario_id": "can_advertised_pid_missing_ecu",
+  "synthetic": true,
+  "description": "Both CAN ECUs advertise RPM and speed. One omits its RPM reply, while both return valid zero speed.",
+  "adapter_profile": "elm327_like_tcp",
+  "defaults": {
+    "at_response": "OK\r\r>",
+    "obd_response": "NO DATA\r\r>"
+  },
+  "commands": [
+    { "request": "ATZ", "response_chunks": ["ELM327 v1.5\r\r>"], "echo": true },
+    { "request": "ATDPN", "response_chunks": ["A6\r\r>"] },
+    { "request": "0100", "response_chunks": ["7E8 06 41 00 00 18 00 00\r7EA 06 41 00 00 18 00 00\r\r>"] },
+    { "request": "010C", "response_chunks": ["7E8 04 41 0C 10 00\r\r>"] },
+    { "request": "010D", "response_chunks": ["7E8 03 41 0D 00\r7EA 03 41 0D 00\r\r>"] }
+  ],
+  "expected_scan_summary": {},
+  "warnings": []
+}
