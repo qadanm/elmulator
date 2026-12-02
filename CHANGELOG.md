@@ -8,6 +8,7 @@ to follow semantic versioning.
 
 ### Added
 - Six bundled synthetic CAN clear-outcome scenarios for two-ECU acknowledgment, final negative response, lost acknowledgment, silence, partial acknowledgment, and pending without a final reply. The success transcript includes stored and pending readback, readiness changes, and permanent-code retention. See [the wire expectations](docs/clear-outcome-fixtures.md).
+- Three bundled synthetic CAN cases cover a missing advertised PID responder, mixed Mode 06 coverage, and a transient live sample gap. Swift and Python assert the same literal replies. See [the wire expectations](docs/field-coverage-fixtures.md).
 
 ## [0.4.0] - pending publication
 
