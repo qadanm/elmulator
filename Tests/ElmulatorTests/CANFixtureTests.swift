@@ -32,6 +32,16 @@ struct CANFixtureTests {
         ])
     }
 
+    @Test func driveCycleReplyCanArriveWithoutMatchingSinceResetBaseline() throws {
+        try assertConversation("can_readiness_missing_baseline", [
+            ("0100", "7E8 06 41 00 80 00 00 01\r7EA 06 41 00 80 00 00 01\r\r>"),
+            ("0101", "7E8 06 41 01 00 07 01 01\r\r>"),
+            ("0120", "7E8 06 41 20 00 00 00 01\r7EA 06 41 20 00 00 00 01\r\r>"),
+            ("0140", "7E8 06 41 40 80 00 00 00\r7EA 06 41 40 80 00 00 00\r\r>"),
+            ("0141", "7E8 06 41 41 00 07 01 00\r7EA 06 41 41 00 07 01 00\r\r>")
+        ])
+    }
+
     @Test func mode06CanMixGradedOpaqueMissingAndNegativeReplies() throws {
         try assertConversation("can_mode06_mixed_coverage", [
             ("0100", "7E8 06 41 00 00 10 00 00\r7EA 06 41 00 00 10 00 00\r\r>"),
