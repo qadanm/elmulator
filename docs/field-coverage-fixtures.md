@@ -2,15 +2,15 @@
 
 These are deliberately specified synthetic input and reply contracts. Each
 scenario uses the existing [v1 format](../SPEC.md) and CAN framing conventions
-documented in the [report fixtures](report-fixtures.md). All three can be
+documented in the [report fixtures](report-fixtures.md). All can be
 loaded by name in Swift and Python. Hardware evidence requires a real adapter
 and vehicle.
 
 Payloads, addresses and values were authored for these cases. The scenarios
 contain no VIN, calibration identifier or captured vehicle stream. In the
 tables, `\r` represents one carriage return. Multiple CAN lines are separated
-by one carriage return, and each exchange ends with `\r\r>`. The first two
-tables show the reply lines. The last table shows the full replies.
+by one carriage return, and each exchange ends with `\r\r>`. The transient
+sample gap table shows full replies. The other tables show reply lines.
 
 ## Advertised PID with a missing responder
 
@@ -21,6 +21,21 @@ Scenario [can_advertised_pid_missing_ecu](../scenarios/can_advertised_pid_missin
 | `0100` | `7E8 06 41 00 00 18 00 00`, `7EA 06 41 00 00 18 00 00` | Both ECUs set the bits for PIDs 0C and 0D. |
 | `010C` | `7E8 04 41 0C 10 00` | ECU 7E8 has 1024 rpm (0x1000 divided by 4). The prompt arrives without a reply from the also-advertised 7EA. Preserve the good value and the distinct missing reply. |
 | `010D` | `7E8 03 41 0D 00`, `7EA 03 41 0D 00` | Both ECUs explicitly return 0 km/h. These zero samples are valid. |
+
+## Drive-cycle reply with a missing since-reset baseline
+
+Scenario [can_readiness_missing_baseline](../scenarios/can_readiness_missing_baseline.scenario.json).
+
+| Request | CAN reply lines in order | Consumer expectation |
+| --- | --- | --- |
+| `0100` | `7E8 06 41 00 80 00 00 01`, `7EA 06 41 00 80 00 00 01` | Both ECUs advertise PID 01 and the next support page. |
+| `0101` | `7E8 06 41 01 00 07 01 01` | Keep the since-reset status for 7E8. The prompt ends the exchange without 7EA's baseline. |
+| `0120` | `7E8 06 41 20 00 00 00 01`, `7EA 06 41 20 00 00 00 01` | Both ECUs advertise the PID 40 support page. |
+| `0140` | `7E8 06 41 40 80 00 00 00`, `7EA 06 41 40 80 00 00 00` | Both ECUs advertise PID 41. |
+| `0141` | `7E8 06 41 41 00 07 01 00`, `7EA 06 41 41 00 07 01 00` | Both ECUs send the same drive-cycle payload. Only 7E8 has a matching baseline. Consumers that correlate these scopes should retain 7E8's drive-cycle status and leave 7EA's scope unverified. |
+
+The two byte-identical PID 41 payloads isolate source attribution. Verify each
+address separately and keep since-reset and current drive-cycle status distinct.
 
 ## Mixed Mode 06 coverage
 

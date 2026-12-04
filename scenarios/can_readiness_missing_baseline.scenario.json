@@ -1,0 +1,22 @@
+{
+  "schema_version": "obd2.sim_scenario.v1",
+  "scenario_id": "can_readiness_missing_baseline",
+  "synthetic": true,
+  "description": "Both CAN ECUs advertise PID 01 and PID 41. One ECU omits its PID 01 baseline but still replies to PID 41.",
+  "adapter_profile": "elm327_like_tcp",
+  "defaults": {
+    "at_response": "OK\r\r>",
+    "obd_response": "NO DATA\r\r>"
+  },
+  "commands": [
+    { "request": "ATZ", "response_chunks": ["ELM327 v1.5\r\r>"], "echo": true },
+    { "request": "ATDPN", "response_chunks": ["A6\r\r>"] },
+    { "request": "0100", "response_chunks": ["7E8 06 41 00 80 00 00 01\r7EA 06 41 00 80 00 00 01\r\r>"] },
+    { "request": "0101", "response_chunks": ["7E8 06 41 01 00 07 01 01\r\r>"] },
+    { "request": "0120", "response_chunks": ["7E8 06 41 20 00 00 00 01\r7EA 06 41 20 00 00 00 01\r\r>"] },
+    { "request": "0140", "response_chunks": ["7E8 06 41 40 80 00 00 00\r7EA 06 41 40 80 00 00 00\r\r>"] },
+    { "request": "0141", "response_chunks": ["7E8 06 41 41 00 07 01 00\r7EA 06 41 41 00 07 01 00\r\r>"] }
+  ],
+  "expected_scan_summary": {},
+  "warnings": []
+}

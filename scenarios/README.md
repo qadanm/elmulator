@@ -21,6 +21,7 @@ These hand-authored, synthetic `obd2.sim_scenario.v1` scenarios are runnable emu
 | [`can_wrong_monitor`](can_wrong_monitor.scenario.json) | The second Mode 06 result names a different monitor. |
 | [`can_delayed_link_loss`](can_delayed_link_loss.scenario.json) | Seven-byte chunks, delayed RPM, a deliberate disconnection, and a request that stalls. |
 | [`can_advertised_pid_missing_ecu`](can_advertised_pid_missing_ecu.scenario.json) | Both ECUs advertise RPM. One omits its RPM response, and both return genuine zero speed. |
+| [`can_readiness_missing_baseline`](can_readiness_missing_baseline.scenario.json) | Both ECUs reply to PID 41, and one omits the PID 01 baseline needed to correlate its own drive-cycle status. |
 | [`can_mode06_mixed_coverage`](can_mode06_mixed_coverage.scenario.json) | Interleaved Mode 06 replies with known and opaque scaling, plus an advertised monitor with no reply and one with a negative reply. |
 | [`can_live_sample_gap`](can_live_sample_gap.scenario.json) | Valid zero RPM, one prompt-terminated sample gap, and recovered RPM while speed continues. |
 | [`can_clear_acknowledged`](can_clear_acknowledged.scenario.json) | Both ECUs acknowledge, successive stored and pending scans are empty, readiness is incomplete, and the permanent code remains. |
@@ -32,7 +33,7 @@ These hand-authored, synthetic `obd2.sim_scenario.v1` scenarios are runnable emu
 
 The separate [wire expectations](../docs/report-fixtures.md) give independent meanings for these synthetic bytes. Inspect adapter outputs and the decoded application separately.
 
-The three field coverage scenarios have their own [wire expectations](../docs/field-coverage-fixtures.md).
+The field coverage scenarios have their own [wire expectations](../docs/field-coverage-fixtures.md).
 
 ## Using one
 

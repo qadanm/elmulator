@@ -24,6 +24,19 @@ def test_advertised_live_pid_can_return_only_one_ecu_reply():
     )
 
 
+def test_drive_cycle_reply_can_arrive_without_matching_since_reset_baseline():
+    assert_conversation(
+        "can_readiness_missing_baseline",
+        [
+            ("0100", "7E8 06 41 00 80 00 00 01\r7EA 06 41 00 80 00 00 01\r\r>"),
+            ("0101", "7E8 06 41 01 00 07 01 01\r\r>"),
+            ("0120", "7E8 06 41 20 00 00 00 01\r7EA 06 41 20 00 00 00 01\r\r>"),
+            ("0140", "7E8 06 41 40 80 00 00 00\r7EA 06 41 40 80 00 00 00\r\r>"),
+            ("0141", "7E8 06 41 41 00 07 01 00\r7EA 06 41 41 00 07 01 00\r\r>"),
+        ],
+    )
+
+
 def test_mode06_can_mix_graded_opaque_missing_and_negative_replies():
     assert_conversation(
         "can_mode06_mixed_coverage",
