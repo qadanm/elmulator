@@ -14,6 +14,37 @@ The scenarios use synthetic CAN frames, two normal diagnostic response addresses
 
 Wire shapes derive from [SAE J1979 MAY2007](https://www.autonerdz.com/yabbfiles/Attachments/1979v3.pdf), sections 7.1, 7.2, 7.6 and 7.9. Interpret monitor scaling using the J1979 Digital Annex. Results are hand-calculated and independent of either Elmulator engine.
 
+## 29-bit CAN report
+
+Run [`can_full_report_29bit`](../scenarios/can_full_report_29bit.scenario.json)
+to exercise full extended response identifiers and ISO-TP reassembly by ECU.
+The script uses fabricated vehicle data and the compact eight-digit CAN header
+representation. It works with the Swift and Python TCP engines.
+
+| Request | Independent expectation |
+|---|---|
+| `ATDPN` | `A7` is automatic selection of protocol 7, the 29-bit, 500 kbaud ISO 15765-4 variant. The two response identifiers are `18DAF110` and `18DAF118`. |
+| `0100`, `0120`, `0140` | Both ECUs advertise PID 01, RPM and speed. Only `18DAF110` advertises coolant, drive-cycle readiness and module voltage. `18DAF118` replies to PID 40 with an explicit all-zero support bitmap. |
+| `0101`, `0141` | `18DAF110` has MIL on, one DTC and separate since-reset and drive-cycle results. `18DAF118` has MIL off and no DTC in its PID 01 reply. Its drive-cycle status is unadvertised. |
+| `010C`, `010D`, `0105`, `0142` | `18DAF110` reports 1726 rpm (`1AF8` divided by four), 0 km/h, 83 °C (`7B` minus 40), and 14 V (`36B0` mV). `18DAF118` explicitly reports 0 rpm and 0 km/h. |
+| `03`, `07`, `0A` | `18DAF110` reports stored P0420 and explicit empty pending and permanent replies. `18DAF118` explicitly reports no stored or permanent codes, and is silent for pending. The prompt closes `07` with incomplete coverage. |
+| `020000`, `020200`, `020C00`, `020500`, `020D00` | `18DAF110` reports frame zero for P0420 with 1726 rpm, 83 °C and 0 km/h. `18DAF118` explicitly reports no frame. |
+| `0600`, `0601` | Both advertise MID 01. The first frame from each declares 10 payload bytes. Reassemble the two interleaved messages by their full CAN identifier and ignore bytes beyond that length. `18DAF110` has TID 10, scaling 8C, signed counts −25, −100 and +100, or −0.25 V within −1 to +1 V. `18DAF118` has TID 20, scaling FE, with an opaque value and limits. The script delays the first of four authored chunks by 15 ms. |
+| `0902`, `0904`, `0906` | Each ECU reports the same fabricated identifier `SYNTHET1C00000001`. Their calibration IDs and verification numbers differ: `FAKE-CAL-A` with `01234567` from `18DAF110`, and `FAKE-CAL-C` with `0000002A` from `18DAF118`. The VIN and calibration replies interleave their first and continuation frames. |
+
+The pending-code expectation is intentionally absent from the summary so that
+the missing ECU does not resemble a confirmed empty category. Literal tests in
+Swift and Python check key replies and the Mode 06 chunk boundaries. The TCP
+conformance runner checks the complete scripted exchange.
+[ELM327 DPN behavior, p. 15](https://www.elmelectronics.com/wp-content/uploads/2016/07/ELM327DSH.pdf#page=15)
+· [ELM327 protocol list, p. 24](https://www.elmelectronics.com/wp-content/uploads/2016/07/ELM327DSH.pdf#page=24)
+· [SAE J1979 APR2002](https://law.resource.org/pub/us/cfr/ibr/005/sae.j1979.2002.pdf)
+· [ISO-TP transport reference](https://docs.kernel.org/networking/iso15765-2.html)
+
+```bash
+elmulator serve can_full_report_29bit --port 35000
+```
+
 ## Downstream examples
 
 Two standalone consumers exercise these fixtures outside the engine tests. The Python TCP sample opens a temporary loopback listener, checks the report and link-loss paths, and shuts it down. Run it after installing the wheel.
@@ -32,7 +63,7 @@ DEVELOPER_DIR=/Applications/Xcode-27.1.app/Contents/Developer \
 
 ## Release status and verification
 
-The next additive release is staged as **0.4.0** at the single source of truth, `python/src/elmulator/__init__.py`. The latest **published** Python distribution and GitHub Action remain **0.3.3**; keep published pins and the CI Action smoke on 0.3.3 until maintainers publish tag `v0.4.0`, verify the published wheel and exact-tag Action, and only then advance the floating `v0` alias.
+The next additive release is staged as **0.4.0** at the single source of truth, `python/src/elmulator/__init__.py`. The 29-bit bundle is available in source and the staged package. The latest **published** Python distribution and GitHub Action remain **0.3.3**; keep published pins and the CI Action smoke on 0.3.3 until maintainers publish tag `v0.4.0`, verify the published wheel and exact-tag Action, and only then advance the floating `v0` alias.
 
 Compatibility: additive only. `obd2.sim_scenario.v1` is unchanged; Python requires 3.9+, the Swift package requires Swift 6 with macOS 14+/iOS 17+, and neither runtime gains a dependency. The distribution tag must match the package version (`v0.4.0`).
 

@@ -32,6 +32,43 @@ struct CANFixtureTests {
         ])
     }
 
+    @Test func extendedCANReportPreservesBothAddressesAndIncompleteCoverage() throws {
+        let name = "can_full_report_29bit"
+        try assertConversation(name, [
+            ("ATDPN", "A7\r\r>"),
+            ("0100", "18DAF110 06 41 00 88 18 00 01\r18DAF118 06 41 00 80 18 00 01\r\r>"),
+            ("0140", "18DAF110 06 41 40 C0 00 00 00\r18DAF118 06 41 40 00 00 00 00\r\r>"),
+            ("0101", "18DAF110 06 41 01 81 07 65 04\r18DAF118 06 41 01 00 04 00 00\r\r>"),
+            ("0141", "18DAF110 06 41 41 00 07 65 00\r\r>"),
+            ("010C", "18DAF110 04 41 0C 1A F8\r18DAF118 04 41 0C 00 00\r\r>"),
+            ("03", "18DAF110 04 43 01 04 20\r18DAF118 02 43 00\r\r>"),
+            ("07", "18DAF110 02 47 00\r\r>"),
+            ("0A", "18DAF110 02 4A 00\r18DAF118 02 4A 00\r\r>"),
+            ("020200", "18DAF110 05 42 02 00 04 20\r18DAF118 05 42 02 00 00 00\r\r>"),
+            ("0902", "18DAF110 10 14 49 02 01 53 59 4E\r18DAF118 10 14 49 02 01 53 59 4E\r"
+                + "18DAF110 21 54 48 45 54 31 43 30\r18DAF118 21 54 48 45 54 31 43 30\r"
+                + "18DAF110 22 30 30 30 30 30 30 31\r18DAF118 22 30 30 30 30 30 30 31\r\r>"),
+            ("0904", "18DAF110 10 13 49 04 01 46 41 4B\r18DAF118 10 13 49 04 01 46 41 4B\r"
+                + "18DAF110 21 45 2D 43 41 4C 2D 41\r18DAF118 21 45 2D 43 41 4C 2D 43\r"
+                + "18DAF110 22 00 00 00 00 00 00\r18DAF118 22 00 00 00 00 00 00\r\r>"),
+            ("0906", "18DAF110 07 49 06 01 01 23 45 67\r18DAF118 07 49 06 01 00 00 00 2A\r\r>")
+        ])
+
+        let scenario = try Scenario.bundled(name)
+        #expect(scenario.expectedScanSummary.pendingCodes == nil)
+        var engine = ScenarioEngine(scenario: scenario)
+        let plan = engine.plan(for: "0601")
+        #expect(plan.matchedRequest == "0601")
+        #expect(plan.postAction == .none)
+        #expect(plan.pieces.map(\.delayMS) == [15, 0, 0, 0])
+        #expect(plan.pieces.map { String(decoding: $0.bytes, as: UTF8.self) } == [
+            "18DAF110 10 0A 46 01 10 8C FF E7\r",
+            "18DAF118 10 0A 46 01 20 FE 12 34\r",
+            "18DAF110 21 FF 9C 00 64 00 00 00\r",
+            "18DAF118 21 00 00 FF FF 00 00 00\r\r>"
+        ])
+    }
+
     @Test func driveCycleReplyCanArriveWithoutMatchingSinceResetBaseline() throws {
         try assertConversation("can_readiness_missing_baseline", [
             ("0100", "7E8 06 41 00 80 00 00 01\r7EA 06 41 00 80 00 00 01\r\r>"),
