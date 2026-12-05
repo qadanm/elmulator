@@ -16,6 +16,7 @@ These hand-authored, synthetic `obd2.sim_scenario.v1` scenarios are runnable emu
 | [`can_truncated_payload`](can_truncated_payload.scenario.json) | CAN validation fixture: declared ISO-TP length `06` exceeds the four supplied bytes. Must fail as incomplete/invalid. |
 | [`can_padded_rpm`](can_padded_rpm.scenario.json) | CAN validation fixture: ISO-TP length `04` bounds `41 0C 1A F8` (`1726 rpm`) followed by padding bytes `AA BB CC`. |
 | [`can_full_report`](can_full_report.scenario.json) | Two ECU addresses with independent Mode 01 scopes, P0420 freeze frame, CAN monitor records, calibration IDs and CVNs. |
+| [`can_full_report_29bit`](can_full_report_29bit.scenario.json) | Two 29-bit ECU addresses, distinct readiness support, one missing pending-code reply, and interleaved ISO-TP monitor, VIN and calibration responses. |
 | [`can_missing_ecu`](can_missing_ecu.scenario.json) | A known ECU omits pending codes and drive-cycle readiness. |
 | [`can_wrong_freeze_frame`](can_wrong_freeze_frame.scenario.json) | Mode 02 returns the wrong frame number despite otherwise valid framing. |
 | [`can_wrong_monitor`](can_wrong_monitor.scenario.json) | The second Mode 06 result names a different monitor. |
