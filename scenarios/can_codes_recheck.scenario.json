@@ -1,0 +1,21 @@
+{
+  "schema_version": "obd2.sim_scenario.v1",
+  "scenario_id": "can_codes_recheck",
+  "synthetic": true,
+  "description": "The first stored-code request has no data. Pending and permanent are explicitly empty. A second stored-code read returns P0301.",
+  "adapter_profile": "elm327_like_tcp",
+  "defaults": { "at_response": "OK\r\r>", "obd_response": "NO DATA\r\r>" },
+  "commands": [
+    { "request": "ATZ", "response_chunks": ["ELM327 v1.5\r\r>"], "echo": true },
+    { "request": "ATE0", "response_chunks": ["OK\r\r>"], "echo": true },
+    { "request": "0100", "response_chunks": ["7E8 06 41 00 00 08 00 00\r\r>"] },
+    { "request": "ATDPN", "response_chunks": ["A6\r\r>"] },
+    { "request": "03", "response_chunks": ["NO DATA\r\r>"] },
+    { "request": "07", "response_chunks": ["7E8 02 47 00\r\r>"] },
+    { "request": "0A", "response_chunks": ["7E8 02 4A 00\r\r>"] },
+    { "request": "010D", "response_chunks": ["7E8 03 41 0D 00\r\r>"] },
+    { "request": "03", "response_chunks": ["7E8 04 43 01 03 01\r\r>"] }
+  ],
+  "expected_scan_summary": { "no_stored_codes_observation": false },
+  "warnings": []
+}

@@ -7,6 +7,7 @@ to follow semantic versioning.
 ## [Unreleased]
 
 ### Added
+- Two [recovery cases](docs/field-coverage-fixtures.md#adapter-responds-vehicle-silent) for a responsive adapter with no vehicle data and a missing stored-code reply that resolves on a second read.
 - Six bundled synthetic CAN clear-outcome scenarios for two-ECU acknowledgment, final negative response, lost acknowledgment, silence, partial acknowledgment, and pending without a final reply. The success transcript includes stored and pending readback, readiness changes, and permanent-code retention. See [the wire expectations](docs/clear-outcome-fixtures.md).
 - Three bundled synthetic CAN cases cover a missing advertised PID responder, mixed Mode 06 coverage, and a transient live sample gap. Swift and Python assert the same literal replies. See [the wire expectations](docs/field-coverage-fixtures.md).
 - A bundled readiness correlation scenario sends PID 41 replies from two ECUs after only one returned its PID 01 baseline. See [the wire expectations](docs/field-coverage-fixtures.md#drive-cycle-reply-with-a-missing-since-reset-baseline).
