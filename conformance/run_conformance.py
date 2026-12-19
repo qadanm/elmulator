@@ -28,6 +28,7 @@ import queue
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from typing import NamedTuple
@@ -338,12 +339,37 @@ def run(scenarios_dir: Path, swift_bin: str | None) -> int:
     return 0
 
 
+def run_fleet_sample(swift_bin: str | None) -> int:
+    """Exercise one conversation per protocol variant and every layout over real TCP sockets."""
+    from elmulator import fleet
+
+    vehicles = (
+        "p1_lean", "p2_cold", "p3_twin", "p4_sparse", "p5_twin",
+        "p6_hybrid", "p7_multiple", "p8_ready", "p9_intermittent",
+        "uds6_diesel", "uds7_lean", "uds8_twin", "uds9_multiple",
+    )
+    readers = list(fleet.READERS)
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        for i, vehicle in enumerate(vehicles):
+            scenario, meta = fleet.build(vehicle, readers[i % len(readers)])
+            (root / (meta["id"] + ".scenario.json")).write_text(json.dumps(scenario), encoding="utf-8")
+        return run(root, swift_bin)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--swift-bin", default=None, help="path to the elmulator-tcp binary")
-    parser.add_argument("--scenarios", default=str(DEFAULT_SCENARIOS), help="scenarios directory")
+    parser.add_argument("--scenarios", help="only test this directory (default: examples and fleet sample)")
+    parser.add_argument("--fleet-only", action="store_true", help="only run the generated fleet sample")
     args = parser.parse_args()
-    return run(Path(args.scenarios), args.swift_bin)
+    if args.scenarios and args.fleet_only:
+        parser.error("choose either --scenarios or --fleet-only")
+    if args.scenarios:
+        return run(Path(args.scenarios), args.swift_bin)
+    if not args.fleet_only and run(DEFAULT_SCENARIOS, args.swift_bin):
+        return 1
+    return run_fleet_sample(args.swift_bin)
 
 
 if __name__ == "__main__":

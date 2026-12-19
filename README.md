@@ -116,6 +116,10 @@ swift run elmulator-ble --scenario scenarios/p0420_basic.scenario.json
 # iPhone/app to it over CoreBluetooth
 ```
 
+### Test a fleet of synthetic readers and vehicles
+
+Run `elmulator fleet /tmp/elm-fleet` to generate 12 reader configurations × 84 vehicle profiles plus 16 fault cases. Each conversation has a portable scenario file and separate expected observations. See [fleet generation and replay](docs/fleet.md) for single-case commands, BLE settings and coverage limits.
+
 ## Run it in GitHub Actions
 
 The composite action installs elmulator, serves a scenario over TCP, and hands back the bound port. Point your app's TCP transport at it and run your tests.
