@@ -44,6 +44,12 @@ class FleetTests(unittest.TestCase):
                     self.assertTrue(all(len(p) <= scenario.stream_split_bytes for p in pieces), label)
                 self.assertIsNone(engine.plan("ATUNLISTED")[-1])
 
+    def test_crlf_boundaries_are_byte_exact(self):
+        scenario, _ = fleet.build("p1_cold", "ffe0_fragmented")
+        options = SimpleNamespace(seed=0, echo="scenario", latency_ms=0, split=None, jitter_ms=0)
+        engine = EngineState(Scenario(scenario), options)
+        self.assertEqual(engine.plan("ate0")[0], ["ATE", "0\r", "OK\r", "\n", "\r\n>"])
+
     def test_independent_vectors(self):
         # CRC check value, additive checksum, bitmap and ISO-TP segment boundary.
         self.assertEqual(fleet._j1850(b"123456789"), 0x4B)

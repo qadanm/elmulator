@@ -85,6 +85,28 @@ struct EngineTests {
         #expect(dropped.pieces.isEmpty)
     }
 
+    @Test("CRLF respects byte limits, echo boundaries and separate authored chunks")
+    func serialLineEndings() {
+        let scenario = Scenario(scenarioID: "line_endings", defaults: .init(atResponse: "OK\r\n>"),
+                                streamSplitBytes: 3, commands: [
+            .init(request: "ATE0", responseChunks: ["OK\r\n", "\r\n>"], delayMS: 6, echo: true),
+            .init(request: "ATL0", responseChunks: ["A\r", "\nB", ">"])
+        ])
+        var engine = ScenarioEngine(scenario: scenario)
+        let plan = engine.plan(for: "ate0")
+        let expected = ["ATE", "0\r", "OK\r", "\n", "\r\n>"].map { Array($0.utf8) }
+        #expect(plan.pieces.map(\.bytes) == expected)
+        #expect(plan.pieces.map(\.delayMS) == [6, 0, 0, 0, 0])
+        let split = engine.plan(for: "ATL0")
+        #expect(split.pieces.map(\.bytes) == [[65, 13], [10, 66], [62]] as [[UInt8]])
+        let fallback = engine.plan(for: "ATX")
+        #expect(fallback.pieces.map(\.bytes) == [[79, 75, 13], [10, 62]] as [[UInt8]])
+        var host = ScenarioEngine(scenario: scenario, configuration: .init(splitPattern: [1]))
+        let pieces = host.plan(for: "ate0").pieces
+        #expect(pieces.allSatisfy { $0.bytes.count == 1 })
+        #expect(pieces.flatMap(\.bytes) == Array("ATE0\rOK\r\n\r\n>".utf8))
+    }
+
     @Test("scenario stream_split_bytes splits every reply")
     func scenarioSplitting() throws {
         var engine = ScenarioEngine(scenario: try loadScenario("chunked_stream"))

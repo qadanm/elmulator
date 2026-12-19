@@ -157,24 +157,10 @@ public struct ScenarioEngine: Sendable {
         command: Scenario.Command,
         rawCommand: String
     ) -> ResponsePlan {
-        var text = ""
-        let echo = echoEnabled(for: command)
-        if echo {
-            text += Self.normalize(rawCommand) + "\r"
-        }
-        text += command.responseChunks.joined()
-
-        // Author-defined chunk boundaries are preserved by splitting on the
-        // same offsets, then scenario and configuration splitting refine.
-        // The echo prefix counts as its own authored boundary when enabled.
-        let echoLength = echo ? Self.normalize(rawCommand).count + 1 : 0
-        var authoredBoundaries: [Int] = []
-        if echoLength > 0 {
-            authoredBoundaries.append(echoLength)
-        }
-        authoredBoundaries += boundaries(of: command.responseChunks, offset: echoLength)
-        var pieces = split(text: text, authoredBoundaries: authoredBoundaries)
-        pieces = applyChunking(pieces)
+        // Preserve authored boundaries directly. CRLF is one Swift Character but
+        // two bytes on a serial link, even if the author split it across chunks.
+        let echo = echoEnabled(for: command) ? [Self.normalize(rawCommand) + "\r"] : []
+        let pieces = applyChunking(echo + command.responseChunks)
 
         var planned: [ResponsePlan.Piece] = []
         for (index, piece) in pieces.enumerated() {
@@ -182,7 +168,7 @@ public struct ScenarioEngine: Sendable {
             if index == 0, configuration.jitterMS > 0 {
                 delay += Int(random.next() % UInt64(configuration.jitterMS + 1))
             }
-            planned.append(.init(bytes: Array(piece.utf8), delayMS: delay))
+            planned.append(.init(bytes: piece, delayMS: delay))
         }
         return ResponsePlan(
             pieces: planned,
@@ -208,40 +194,15 @@ public struct ScenarioEngine: Sendable {
             if index == 0, configuration.jitterMS > 0 {
                 delay += Int(random.next() % UInt64(configuration.jitterMS + 1))
             }
-            planned.append(.init(bytes: Array(piece.utf8), delayMS: delay))
+            planned.append(.init(bytes: piece, delayMS: delay))
         }
         return ResponsePlan(pieces: planned, postAction: .none, matchedRequest: nil)
     }
 
     // MARK: - Splitting
 
-    private func boundaries(of chunks: [String], offset: Int) -> [Int] {
-        var positions: [Int] = []
-        var position = offset
-        for chunk in chunks.dropLast() {
-            position += chunk.count
-            positions.append(position)
-        }
-        return positions
-    }
-
-    private func split(text: String, authoredBoundaries: [Int]) -> [String] {
-        guard !text.isEmpty else { return [] }
-        let characters = Array(text)
-        var pieces: [String] = []
-        var start = 0
-        for boundary in (authoredBoundaries + [characters.count]).sorted() where boundary > start && boundary <= characters.count {
-            pieces.append(String(characters[start..<boundary]))
-            start = boundary
-        }
-        if start < characters.count {
-            pieces.append(String(characters[start...]))
-        }
-        return pieces
-    }
-
-    private func applyChunking(_ pieces: [String]) -> [String] {
-        var result = pieces
+    private func applyChunking(_ pieces: [String]) -> [[UInt8]] {
+        var result = pieces.map { Array($0.utf8) }
         if let maxBytes = scenario.streamSplitBytes {
             result = result.flatMap { slice($0, sizes: [maxBytes]) }
         }
@@ -251,15 +212,14 @@ public struct ScenarioEngine: Sendable {
         return result.filter { !$0.isEmpty }
     }
 
-    private func slice(_ text: String, sizes: [Int]) -> [String] {
-        let characters = Array(text)
-        var pieces: [String] = []
+    private func slice(_ bytes: [UInt8], sizes: [Int]) -> [[UInt8]] {
+        var pieces: [[UInt8]] = []
         var index = 0
         var sizeIndex = 0
-        while index < characters.count {
+        while index < bytes.count {
             let size = max(1, sizes[sizeIndex % sizes.count])
-            let end = min(index + size, characters.count)
-            pieces.append(String(characters[index..<end]))
+            let end = index + min(size, bytes.count - index)
+            pieces.append(Array(bytes[index..<end]))
             index = end
             sizeIndex += 1
         }
