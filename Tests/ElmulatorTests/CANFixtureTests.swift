@@ -112,3 +112,28 @@ struct CANFixtureTests {
         }
     }
 }
+
+extension CANFixtureTests {
+    @Test func adapterSetupDoesNotProveAVehicleConnection() throws {
+        try assertConversation("can_vehicle_unavailable", [
+            ("ATZ", "ATZ\rELM327 v1.5\r\r>"),
+            ("ATE0", "ATE0\rOK\r\r>"),
+            ("0100", "NO DATA\r\r>"),
+            ("0100", "NO DATA\r\r>")
+        ])
+    }
+
+    @Test func secondReadResolvesStoredCodesOnlyOnTheSameConnection() throws {
+        let exchanges = [
+            ("0100", "7E8 06 41 00 00 08 00 00\r\r>"),
+            ("03", "NO DATA\r\r>"),
+            ("07", "7E8 02 47 00\r\r>"),
+            ("0A", "7E8 02 4A 00\r\r>"),
+            ("010D", "7E8 03 41 0D 00\r\r>"),
+            ("03", "7E8 04 43 01 03 01\r\r>"),
+            ("03", "7E8 04 43 01 03 01\r\r>")
+        ]
+        try assertConversation("can_codes_recheck", exchanges)
+        try assertConversation("can_codes_recheck", Array(exchanges.prefix(2)))
+    }
+}

@@ -66,3 +66,29 @@ The gap depends on request order. The Swift and Python unit tests assert literal
 replies. The conformance runner checks the ordered conversation against both TCP
 engines. Consumer tests should separately assert status, units, source
 attribution and chart behavior.
+
+## Adapter responds, vehicle silent
+
+[can_vehicle_unavailable](../scenarios/can_vehicle_unavailable.scenario.json)
+answers adapter setup, including an echoed reset, but every `0100` returns
+`NO DATA\r\r>`. No vehicle capability, speed, or code status is known.
+A new connection repeats the same condition. Use this case to check the
+recovery screen without unplugging hardware. A responsive adapter alone
+cannot establish a working vehicle session.
+
+## Stored code available on a second read
+
+[can_codes_recheck](../scenarios/can_codes_recheck.scenario.json) uses one
+connection. ECU 7E8 advertises speed. An explicit speed of zero is a real
+sample. It does not establish that the vehicle is parked.
+
+| Request | Reply before the prompt | Expected interpretation |
+| --- | --- | --- |
+| First `03` | `NO DATA` | Stored codes unknown |
+| `07` and `0A` | `7E8 02 47 00` and `7E8 02 4A 00` | Pending and permanent each explicitly empty |
+| Second and later `03` | `7E8 04 43 01 03 01` | One stored P0301 from 7E8 |
+
+Keep the first result incomplete. An explicit second read on the same
+connection recovers the code. The script advances per request, so a client
+that retries internally can consume the second reply. A fresh connection
+starts at the gap again. A single scan summary would conflate the two reads.

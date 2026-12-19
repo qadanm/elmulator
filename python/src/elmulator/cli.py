@@ -3,13 +3,14 @@
 Subcommands:
   elmulator serve SCENARIO [options]   host a scenario over TCP
   elmulator validate [PATHS...]        validate scenario files (or the bundled examples)
+  elmulator fleet DIRECTORY            generate synthetic reader and vehicle scenarios
   elmulator self-test                  run an in-process loopback smoke test
 """
 
 import argparse
 import sys
 
-from . import __version__, server, validate
+from . import __version__, fleet, server, validate
 
 
 def _port(text: str) -> int:
@@ -77,6 +78,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="scenario files or directories (default: the bundled examples)",
     )
 
+    generate = sub.add_parser("fleet", help="generate a reproducible fleet of synthetic scenarios")
+    generate.add_argument("destination", help="a new output directory")
+    generate.add_argument("--reader", choices=sorted(fleet.READERS))
+    generate.add_argument("--vehicle", choices=sorted(fleet.VEHICLES))
+    generate.add_argument("--fault", choices=sorted(fleet.CHALLENGES))
+
     sub.add_parser("self-test", help="run an in-process loopback smoke test")
     return parser
 
@@ -88,6 +95,13 @@ def main(argv=None) -> int:
         return server.run_serve(args)
     if args.command == "validate":
         return validate.run(args.paths)
+    if args.command == "fleet":
+        try:
+            count = fleet.export(args.destination, reader=args.reader, vehicle=args.vehicle, fault=args.fault)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+        print(f"Wrote {count} synthetic scenario(s) to {args.destination}")
+        return 0
     if args.command == "self-test":
         return server.self_test()
     parser.print_help()
